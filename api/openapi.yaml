@@ -5,7 +5,7 @@ components:
   securitySchemes:
     apiKey: {type: apiKey, in: header, name: x-api-key}
 paths:
-  /users:
+  /members:
     get:
       responses:
         "200": {description: ok}
