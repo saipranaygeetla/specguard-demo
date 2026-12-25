@@ -4,3 +4,5 @@ python-multipart
 pyyaml
 pytest
 httpx
+google-genai
+pydantic

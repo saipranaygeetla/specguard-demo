@@ -1,7 +1,9 @@
 import yaml
 from fastapi import FastAPI, HTTPException, UploadFile
+from fastapi.concurrency import run_in_threadpool
 
 from app.diff import compare
+from app.explain import explain as add_explanations
 from app.rules import run_checks
 
 app = FastAPI(title="SpecGuard")
@@ -23,13 +25,17 @@ async def load_spec(file: UploadFile):
 
 
 @app.post("/review")
-async def review(file: UploadFile):
+async def review(file: UploadFile, explain: bool = False):
     spec = await load_spec(file)
     try:
         findings = run_checks(spec)
     except (AttributeError, TypeError):
         raise HTTPException(400, "The spec has an invalid structure.")
-    return {"total": len(findings), "findings": findings}
+    result = {"total": len(findings), "findings": findings}
+    if explain:
+        result["findings"], result["ai_status"] = await run_in_threadpool(
+            add_explanations, findings)
+    return result
 
 
 @app.post("/compare")
