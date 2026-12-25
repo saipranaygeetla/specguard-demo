@@ -1,0 +1,27 @@
+name: SpecGuard
+on:
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  gate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -r requirements.txt
+      - run: python -m pytest -q
+      - name: Check API spec
+        env:
+          BASE: ${{ github.event.pull_request.base.sha }}
+        run: |
+          if git cat-file -e "$BASE:api/openapi.yaml"; then
+            git show "$BASE:api/openapi.yaml" > /tmp/base.yaml
+            python -m app.gate api/openapi.yaml /tmp/base.yaml
+          else
+            python -m app.gate api/openapi.yaml
+          fi
